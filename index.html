@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel Pal - Virtual Pet</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #1a1a2e;
+            font-family: 'Nunito', sans-serif;
+            color: #eaeaea;
+            padding: 1rem;
+        }
+
+        .game-container {
+            background-color: #16213e;
+            border: 3px solid #e94560;
+            border-radius: 20px;
+            padding: 2rem;
+            max-width: 420px;
+            width: 100%;
+            box-shadow: 0 0 30px rgba(233, 69, 96, 0.3);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.5rem;
+            color: #e94560;
+            text-shadow: 2px 2px 0 #0f0f23;
+            letter-spacing: 2px;
+        }
+
+        .pet-display {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            height: 120px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .pet {
+            font-size: 80px;
+            line-height: 1;
+            transition: transform 0.3s ease;
+            cursor: default;
+            user-select: none;
+        }
+
+        .pet.bounce {
+            animation: bounce 0.5s ease infinite;
+        }
+
+        .pet.shake {
+            animation: shake 0.5s ease;
+        }
+
+        .pet.jump {
+            animation: jump 0.6s ease;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        @keyframes jump {
+            0% { transform: translateY(0) scale(1); }
+            30% { transform: translateY(-30px) scale(1.1); }
+            60% { transform: translateY(0) scale(0.9); }
+            100% { transform: translateY(0) scale(1); }
+        }
+
+        .stats-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-row {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #a0a0a0;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .stat-bar {
+            height: 12px;
+            background-color: #0f0f23;
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .stat-fill {
+            height: 100%;
+            border-radius: 6px;
+            transition: width 0.5s ease;
+            position: relative;
+        }
+
+        .stat-fill.hunger { background: linear-gradient(90deg, #ff6b6b, #ee5a5a); }
+        .stat-fill.happiness { background: linear-gradient(90deg, #ffd93d, #f5c800); }
+        .stat-fill.energy { background: linear-gradient(90deg, #6bcb77, #4ade80); }
+        .stat-fill.health { background: linear-gradient(90deg, #4d96ff, #3b82f6); }
+
+        .stat-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 50%;
+            background: linear-gradient(180deg, rgba(255,255,255,0.2), transparent);
+            border-radius: 6px 6px 0 0;
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .action-btn {
+            font-family: 'Nunito', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            padding: 0.9rem 1rem;
+            border: none;
+            border-radius: 50px;
+            background-color: #e94560;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .action-btn:hover:not(:disabled) {
+            background-color: #ff6b81;
+            transform: scale(1.05);
+        }
+
+        .action-btn:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        .action-btn:disabled {
+            background-color: #4a4a5a;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .action-btn .emoji {
+            font-size: 1.1rem;
+        }
+
+        .status-message {
+            text-align: center;
+            font-size: 0.8rem;
+            color: #a0a0a0;
+            min-height: 1.5rem;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .game-over-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .game-over-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .game-over-content {
+            text-align: center;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .game-over-title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.8rem;
+            color: #ff4757;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 20px rgba(255, 71, 87, 0.5);
+        }
+
+        .game-over-message {
+            font-size: 1rem;
+            color: #a0a0a0;
+            margin-bottom: 2rem;
+        }
+
+        .restart-btn {
+            font-family: 'Nunito', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            padding: 1rem 2.5rem;
+            border: none;
+            border-radius: 50px;
+            background: linear-gradient(135deg, #e94560, #ff6b81);
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(233, 69, 96, 0.4);
+        }
+
+        .restart-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(233, 69, 96, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <header class="header">
+            <h1 class="title">PIXEL PAL</h1>
+        </header>
+
+        <div class="pet-display">
+            <div class="pet" id="pet">🐱</div>
+        </div>
+
+        <div class="stats-panel">
+            <div class="stat-row">
+                <div class="stat-header">
+                    <span class="stat-label">Hunger</span>
+                    <span class="stat-value" id="hunger-value">100%</span>
+                </div>
+                <div class="stat-bar">
+                    <div class="stat-fill hunger" id="hunger-bar" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <div class="stat-row">
+                <div class="stat-header">
+                    <span class="stat-label">Happiness</span>
+                    <span class="stat-value" id="happiness-value">100%</span>
+                </div>
+                <div class="stat-bar">
+                    <div class="stat-fill happiness" id="happiness-bar" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <div class="stat-row">
+                <div class="stat-header">
+                    <span class="stat-label">Energy</span>
+                    <span class="stat-value" id="energy-value">100%</span>
+                </div>
+                <div class="stat-bar">
+                    <div class="stat-fill energy" id="energy-bar" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <div class="stat-row">
+                <div class="stat-header">
+                    <span class="stat-label">Health</span>
+                    <span class="stat-value" id="health-value">100%</span>
+                </div>
+                <div class="stat-bar">
+                    <div class="stat-fill health" id="health-bar" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button class="action-btn" id="feed-btn" onclick="feed()">
+                <span class="emoji">🍖</span> Feed
+            </button>
+            <button class="action-btn" id="play-btn" onclick="play()">
+                <span class="emoji">🎾</span> Play
+            </button>
+            <button class="action-btn" id="sleep-btn" onclick="sleep()">
+                <span class="emoji">💤</span> Sleep
+            </button>
+            <button class="action-btn" id="heal-btn" onclick="heal()">
+                <span class="emoji">💊</span> Heal
+            </button>
+        </div>
+
+        <div class="status-message" id="status-message">
+            Your pet is happy and healthy!
+        </div>
+    </div>
+
+    <div class="game-over-overlay" id="game-over">
+        <div class="game-over-content">
+            <h2 class="game-over-title">GAME OVER</h2>
+            <p class="game-over-message">Your pet has passed away... 💔</p>
+            <button class="restart-btn" onclick="restartGame()">Try Again</button>
+        </div>
+    </div>
+
+    <script>
+        const pet = {
+            hunger: 100,
+            happiness: 100,
+            energy: 100,
+            health: 100,
+            isSleeping: false,
+            isDead: false,
+            isActing: false
+        };
+
+        const elements = {
+            pet: document.getElementById('pet'),
+            hungerBar: document.getElementById('hunger-bar'),
+            hungerValue: document.getElementById('hunger-value'),
+            happinessBar: document.getElementById('happiness-bar'),
+            happinessValue: document.getElementById('happiness-value'),
+            energyBar: document.getElementById('energy-bar'),
+            energyValue: document.getElementById('energy-value'),
+            healthBar: document.getElementById('health-bar'),
+            healthValue: document.getElementById('health-value'),
+            statusMessage: document.getElementById('status-message'),
+            feedBtn: document.getElementById('feed-btn'),
+            playBtn: document.getElementById('play-btn'),
+            sleepBtn: document.getElementById('sleep-btn'),
+            healBtn: document.getElementById('heal-btn'),
+            gameOver: document.getElementById('game-over')
+        };
+
+        const petMoods = {
+            happy: '😊',
+            hungry: '😫',
+            sleepy: '😴',
+            sad: '😢',
+            sick: '🤢',
+            dead: '💀'
+        };
+
+        function updateUI() {
+            elements.hungerBar.style.width = `${pet.hunger}%`;
+            elements.hungerValue.textContent = `${pet.hunger}%`;
+            
+            elements.happinessBar.style.width = `${pet.happiness}%`;
+            elements.happinessValue.textContent = `${pet.happiness}%`;
+            
+            elements.energyBar.style.width = `${pet.energy}%`;
+            elements.energyValue.textContent = `${pet.energy}%`;
+            
+            elements.healthBar.style.width = `${pet.health}%`;
+            elements.healthValue.textContent = `${pet.health}%`;
+
+            updatePetMood();
+            updateButtons();
+        }
+
+        function updatePetMood() {
+            if (pet.isDead) {
+                elements.pet.textContent = petMoods.dead;
+                return;
+            }
+
+            if (pet.health < 30) {
+                elements.pet.textContent = petMoods.sick;
+            } else if (pet.hunger < 20) {
+                elements.pet.textContent = petMoods.hungry;
+            } else if (pet.energy < 20) {
+                elements.pet.textContent = petMoods.sleepy;
+            } else if (pet.happiness < 20) {
+                elements.pet.textContent = petMoods.sad;
+            } else {
+                elements.pet.textContent = petMoods.happy;
+            }
+        }
+
+        function updateButtons() {
+            elements.feedBtn.disabled = pet.isDead || pet.isSleeping || pet.isActing;
+            elements.playBtn.disabled = pet.isDead || pet.isSleeping || pet.isActing || pet.energy < 10;
+            elements.sleepBtn.disabled = pet.isDead || pet.isActing || pet.isSleeping;
+            elements.healBtn.disabled = pet.isDead || pet.isActing || pet.health >= 50;
+        }
+
+        function setStatus(message) {
+            elements.statusMessage.textContent = message;
+            elements.statusMessage.style.animation = 'none';
+            setTimeout(() => {
+                elements.statusMessage.style.animation = 'fadeIn 0.3s ease';
+            }, 10);
+        }
+
+        function animatePet(animationClass, duration) {
+            elements.pet.classList.add(animationClass);
+            setTimeout(() => {
+                elements.pet.classList.remove(animationClass);
+            }, duration);
+        }
+
+        function clamp(value, min, max) {
+            return Math.min(Math.max(value, min), max);
+        }
+
+        function feed() {
+            if (pet.isDead || pet.isSleeping || pet.isActing) return;
+
+            pet.isActing = true;
+            updateButtons();
+
+            if (Math.random() < 0.2) {
+                animatePet('shake', 500);
+                setStatus("Your pet refuses to eat! 😠");
+                setTimeout(() => {
+                    pet.isActing = false;
+                    updateButtons();
+                }, 500);
+                return;
+            }
+
+            pet.hunger = clamp(pet.hunger + 30, 0, 100);
+            pet.energy = clamp(pet.energy - 5, 0, 100);
+            
+            animatePet('jump', 600);
+            setStatus("Yum! Your pet loved the food! 🍖");
+
+            setTimeout(() => {
+                pet.isActing = false;
+                updateUI();
+            }, 2000);
+
+            updateUI();
+        }
+
+        function play() {
+            if (pet.isDead || pet.isSleeping || pet.isActing || pet.energy < 10) return;
+
+            pet.isActing = true;
+            updateButtons();
+
+            pet.happiness = clamp(pet.happiness + 25, 0, 100);
+            pet.energy = clamp(pet.energy - 15, 0, 100);
+            
+            animatePet('bounce', 1500);
+            setStatus("Wheee! Your pet is having fun! 🎾");
+
+            setTimeout(() => {
+                pet.isActing = false;
+                updateUI();
+            }, 3000);
+
+            updateUI();
+        }
+
+        function sleep() {
+            if (pet.isDead || pet.isActing || pet.isSleeping) return;
+
+            pet.isSleeping = true;
+            pet.isActing = true;
+            updateButtons();
+
+            elements.pet.textContent = '😴';
+            setStatus("Zzz... Your pet is sleeping 💤");
+
+            let sleepInterval = setInterval(() => {
+                if (pet.isDead) {
+                    clearInterval(sleepInterval);
+                    return;
+                }
+                
+                pet.energy = clamp(pet.energy + 10, 0, 100);
+                pet.hunger = clamp(pet.hunger - 5, 0, 100);
+                
+                if (pet.energy >= 100) {
+                    clearInterval(sleepInterval);
+                    pet.isSleeping = false;
+                    pet.isActing = false;
+                    setStatus("Your pet woke up feeling refreshed! ☀️");
+                    updateUI();
+                }
+                
+                updateUI();
+            }, 1000);
+
+            updateUI();
+        }
+
+        function heal() {
+            if (pet.isDead || pet.isActing || pet.health >= 50) return;
+
+            pet.isActing = true;
+            updateButtons();
+
+            pet.health = clamp(pet.health + 20, 0, 100);
+            
+            animatePet('jump', 600);
+            setStatus("Medicine administered! Your pet feels better 💊");
+
+            setTimeout(() => {
+                pet.isActing = false;
+                updateButtons();
+            }, 1500);
+
+            updateUI();
+        }
+
+        function decreaseStats() {
+            if (pet.isDead) return;
+
+            if (!pet.isSleeping) {
+                pet.hunger = clamp(pet.hunger - 3, 0, 100);
+                pet.happiness = clamp(pet.happiness - 2, 0, 100);
+                pet.energy = clamp(pet.energy - 2, 0, 100);
+            }
+
+            // Health decreases when other stats are low
+            let healthDrain = 0;
+            if (pet.hunger < 20) healthDrain += 1;
+            if (pet.happiness < 20) healthDrain += 1;
+            if (pet.energy < 20) healthDrain += 1;
+            
+            if (healthDrain > 0) {
+                pet.health = clamp(pet.health - healthDrain, 0, 100);
+            } else if (pet.health < 100) {
+                pet.health = clamp(pet.health + 0.5, 0, 100);
+            }
+
+            // Random mood message
+            if (pet.hunger < 20 && Math.random() < 0.3) {
+                setStatus("Your pet is hungry... 😫");
+            } else if (pet.happiness < 20 && Math.random() < 0.3) {
+                setStatus("Your pet is sad... 💔");
+            } else if (pet.energy < 20 && Math.random() < 0.3) {
+                setStatus("Your pet is tired... 😪");
+            }
+
+            updateUI();
+            checkGameOver();
+        }
+
+        function checkGameOver() {
+            if (pet.health <= 0 && !pet.isDead) {
+                pet.isDead = true;
+                elements.gameOver.classList.add('active');
+                updateButtons();
+            }
+        }
+
+        function restartGame() {
+            pet.hunger = 100;
+            pet.happiness = 100;
+            pet.energy = 100;
+            pet.health = 100;
+            pet.isSleeping = false;
+            pet.isDead = false;
+            pet.isActing = false;
+
+            elements.gameOver.classList.remove('active');
+            setStatus("Your new pet is happy to meet you! 🎉");
+            updateUI();
+        }
+
+        // Initialize game
+        updateUI();
+
+        // Start stat decrease interval (every 2 seconds)
+        setInterval(decreaseStats, 2000);
+    </script>
+</body>
+</html>
